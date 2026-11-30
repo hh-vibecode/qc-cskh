@@ -1,5 +1,5 @@
 // ĐÁNH GIÁ KHÁCH TIỀM NĂNG — công cụ cho phiên máy / agent (chạy bù nhiều ngày). Lịch cloud dùng RPC qc_lo_tiem_nang / qc_ghi_tiem_nang.
-// Luật xếp loại: routine/cham-cloud.md mục "ĐÁNH GIÁ KHÁCH TIỀM NĂNG". Dùng Management API (khoá trong qc-keys.local.txt), không in khoá.
+// Luật xếp loại: routine/cham-cloud-tiem-nang.md mục "ĐÁNH GIÁ KHÁCH TIỀM NĂNG". Dùng Management API (khoá trong qc-keys.local.txt), không in khoá.
 //   …/Code.exe tools/tiem-nang.js lo <YYYY-MM-DD> <file_ra.json> [so=40]
 //        → ghi lô cần đánh giá của ngày đó ra file: [{id, page_name, customer_name, sale_name, la_binh_luan, thread}]
 //          thread ĐÃ CẮT tới hết ngày đó (ngày đã qua: không nhìn tin các ngày sau), lấy 6000 ký tự cuối. In "lô N".

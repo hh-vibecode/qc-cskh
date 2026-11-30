@@ -146,8 +146,8 @@ input.sel{font-weight:600;cursor:text}
 // (xem supabase-schema-qc.sql). Không đọc thẳng bảng.
 // Phiên bản (anh Hải 19/10/2026: "set version ngày giờ update như 2 app khác") — tools/dong-dau.js tự điền trước mỗi commit:
 // APP_SO = 1.<số lần index.html đã commit + 1> · APP_VERSION = giờ VN lúc đóng dấu. KHÔNG sửa tay.
-const APP_SO='1.82';
-const APP_VERSION='28/11/2026 09:23';
+const APP_SO='1.83';
+const APP_VERSION='30/11/2026 11:33';
 const SB_URL='https://bcrpxfvvjsjpvbksqzls.supabase.co';
 const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjcnB4ZnZ2anNqcHZia3NxemxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyNzE0OTgsImV4cCI6MjEwMjg0NzQ5OH0.XGEUvHP1YBhxYKD9Xq1yH2gl95-V9VgaY5HfsAnFb2c';
 const LS_MA='qc_ma', LS_TEN='qc_ten';
@@ -730,7 +730,7 @@ function nkLoiGan(){const nk=S.nk||[];if((S.kenh||[]).some(k=>k.kich_hoat&&k.tra
   const keo=nk.find(x=>/^keo/.test(x.loai));return !keo||Date.now()-new Date(keo.bat_dau)>90*6e4;}
 // ── Báo cáo › Đánh giá nhân sự (anh Hải 8/10) ─────────────────────────────────────────────────────────────
 // Có MÃ RIÊNG (kiểm ở máy chủ: qc_chan_ns) — giữ trong phiên trình duyệt (sessionStorage), đóng tab là phải nhập lại.
-// Tuần (thứ Hai → CN, cắt theo tháng) đánh giá sáng thứ Hai, tháng tổng kết ngày 1 — lượt chấm cloud viết (routine/cham-cloud.md).
+// Tuần (thứ Hai → CN, cắt theo tháng) đánh giá sáng thứ Hai, tháng tổng kết ngày 1 — lượt chấm cloud viết (routine/cham-cloud-nhan-su.md).
 // Bảng so sánh kiểu "So sánh tháng" của app MKT/Sale: cột = tuần, ô = số + ▲▼ so với tuần trước (xanh tốt / đỏ xấu).
 const NS_KEY='qc_ma_ns';
 const ssGet=()=>{try{return sessionStorage.getItem(NS_KEY)||'';}catch(e){return'';}};
@@ -913,7 +913,7 @@ function nhatKyPage(){
 
 // ── Cài đặt › Logic xử lý dữ liệu (tài liệu cho người xem biết số liệu từ đâu ra) ────────────
 function logicPage(){
-  return`<div class="top"><div class="title">Logic xử lý dữ liệu</div><div class="right"><span class="badge">Cập nhật 28/11/2026</span></div></div>
+  return`<div class="top"><div class="title">Logic xử lý dữ liệu</div><div class="right"><span class="badge">Cập nhật 30/11/2026</span></div></div>
   <div class="card doc" style="padding:6px 20px 18px">
     <h3>1. Kéo dữ liệu</h3>
     <ul>
@@ -951,6 +951,7 @@ function logicPage(){
       <li><b>Hội thoại nội bộ / nhà cung cấp</b> (16/10): chat mà Sale là bên mua / thanh toán (hoá đơn, kế toán, công nợ), chat đồng nghiệp → không liên quan với nhãn "Nội bộ / NCC"; hội thoại đã gắn nhãn được đánh dấu, tin mới chỉ nối vào, không chấm lại. Đổi kết quả khác (vd báo sai) thì tự bỏ đánh dấu.</li>
       <li><b>Báo động lịch chấm</b> (16/10): mỗi lượt kéo kiểm — từ 8h đến 22h mà hơn 3 giờ không có lượt chấm nào thì ghi dòng đỏ ở Nhật ký chạy.</li>
       <li><b>Báo sai tự xử lý 3 tiếng / lần</b> (15/10 mỗi tối; 25/11 anh chốt 3 tiếng / lần): các lượt 8h50 · 11h50 · 14h50 · 17h50 · 20h50, lịch chấm cloud đọc các báo sai đang mở (ghi chú + ảnh chụp Pancake + cả hội thoại), xét theo luật chấm: sửa kết quả và đóng · giữ nguyên và ghi căn cứ · hoặc để mở "CHỜ ANH" khi cần anh quyết nghiệp vụ. Kiểu lỗi chấm chung rút ra được áp ngay ở các lượt chấm sau. Lịch dự phòng / bổ sung chỉ nhảy vào khi có báo mở quá 3 giờ 30 phút. Kết quả xử lý app MKT/Sale đọc ở view <b>qc_bao_sai_da_xu_ly</b> (hội thoại, khách, Sale, nhãn cũ → hiện tại, cách xử lý, lúc nào — 25/11) để kiểm Daily Task / thẻ / Sale cho khớp.</li>
+      <li><b>Luật lịch chấm cloud tách file chính + file phụ</b> (30/11): mỗi lượt chỉ đọc file chính <code>routine/cham-cloud.md</code> (luật chấm, soát miss, cách ghi — 25 KB thay vì 43 KB); phần chỉ dùng khi có việc tách ra file phụ: khách tiềm năng + tin xác nhận (khi 2 lô đó có dòng), chưa khai thác hết (lượt 12h–13h59 / 20h–21h59 và lượt báo sai), báo sai (lượt 3 tiếng), đánh giá nhân sự (khi có kỳ đến hạn). Nội dung luật giữ nguyên văn (đối chiếu 116/121 dòng y hệt, 5 dòng quy trình viết lại để chỉ file phụ). Đọc báo sai mỗi lượt chỉ in luật chờ ghi + số báo, không in ảnh base64. Kết quả chấm không đổi — chỉ bớt lượt dùng Claude.</li>
       <li><b>Tin nhắn riêng nối vào bình luận</b> (13/10): Sale nhắn riêng cho khách bình luận mà khách chưa nhắn lại → job kéo nối phần tin nhắn riêng vào dòng bình luận (khớp mã khách Pancake, cùng page, trong 7 ngày) rồi chấm lại cả đoạn. Khách đã nhắn trong tin nhắn riêng → tin nhắn có dòng chấm riêng, dòng bình luận chỉ xét Sale có dẫn về không — không chấm nội dung 2 lần.</li>
       <li><b>Lượt cuối chỉ là "ok / cảm ơn / sticker"</b> (13/10): không đè kết quả hội thoại thật — chỉ nối thêm vào thread. Sticker / nút like ghi là "(sticker)", không phải ảnh mẫu.</li>
       <li><b>AI chấm cả đoạn hội thoại</b>, tra <code>product_faq</code> khi là câu hỏi kiến thức, đối chiếu <b>giá KiotViet hiện tại của từng mã</b> khi Sale báo giá (cập nhật hằng ngày).</li>

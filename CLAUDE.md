@@ -93,7 +93,7 @@ việc ảnh hưởng app khác ghi vào VIEC.md mục "Phụ thuộc chéo" + b
 10. **Không bao giờ ghi đè full_thread** — mọi chỗ ghi (kéo tin, soát miss, vá) phải NỐI bằng `ghepThread`. 8/10 soát miss ghi đè làm mất đoạn đầu → AI chấm sai (báo sai #45).
 
 ## Chấm
-- Luật chấm đầy đủ: `.claude/agents/cham-qc.md` (phiên trên máy / agent) và `routine/cham-cloud.md` (lịch chấm cloud mỗi giờ). Sửa luật thì sửa CẢ HAI.
+- Luật chấm đầy đủ: `.claude/agents/cham-qc.md` (phiên trên máy / agent) và `routine/cham-cloud.md` (lịch chấm cloud mỗi giờ — từ 30/11 chỉ giữ luật chấm / soát miss / cách ghi; tiềm năng + xác nhận, chưa khai thác hết, báo sai, nhân sự ở file phụ `routine/cham-cloud-*.md`, chỉ đọc khi lượt có việc đó — cho đỡ tốn lượt dùng). Sửa luật thì sửa CẢ HAI, luật thuộc mục nào thì sửa đúng file phụ đó.
 - Chỉ quan tâm **tin khách hỏi mua**. Lời khấn "Nam mô…", tương tác, chat nội bộ → `khong_lien_quan`, ẩn khỏi trang.
 - Bình luận ↔ tin nhắn là 2 luồng riêng: tìm inbox của chính khách đó; có Sale nhắn riêng thì chấm cả đoạn tin nhắn, không có mới là miss.
 - **Gán Sale (anh chốt 28/10, bỏ gán cứng):** tên người trả lời trên Pancake; không phân biệt được người → theo thương hiệu: Hiền Thủy + TTV = Vân Ngọc · Shidai (gồm Thời Đại) = Nguyên Khánh · Chánh Tâm = Lệ (trigger `qc_sale_theo_thuong_hieu`, chỉ cho dòng đã qua bộ lọc). **23/11:** lượt chưa có Sale trả lời → lấy người CÓ TÊN nhắn gần nhất trong full_thread trước khi theo thương hiệu (FB/TikTok bỏ tin "Sale:" không tên = chào tự động; Zalo cá nhân tin không tên = chủ Zalo).
