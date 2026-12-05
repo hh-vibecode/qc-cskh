@@ -288,7 +288,7 @@ async function kenhDoTatCa(ly_do) {   // không lấy được danh sách page �
   if (!pages.length && CHI_PAGE.length && (pj?.categorized?.activated || []).length)
     throw new Error(`PAGE_IDS không khớp page nào đang kích hoạt: ${CHI_PAGE.join(',')}`);
   if (!pages.length && laTokenHong(pj)) {
-    const loi = `Token Pancake hỏng (Pancake báo: ${String(pj.message || pj.error_code).slice(0, 80)}) — cần anh đăng nhập Pancake lấy token mới, thay secret PANCAKE_SESSION_TOKEN ở GitHub CẢ 2 repo (qc-cskh + mkt-sale-app)`;
+    const loi = `Token Pancake hỏng (Pancake báo: ${String(pj.message || pj.error_code).slice(0, 80)}) — token lấy từ Supabase Vault của app MKT (pancake_session_token, từ 05/12): anh gửi token mới cho phiên MKT đổi (scripts/doi-khoa-pancake.ps1) là QC tự chạy lại`;
     await kenhDoTatCa(loi);
     if (dauHong) {   // đã báo mail 1 lần rồi — ghi Nhật ký chạy đỏ, thoát xanh để GitHub không gửi mail nữa
       console.log(`${loi}. Đã báo lần đầu lúc ${dauHong} — lượt này không báo mail lại.`);

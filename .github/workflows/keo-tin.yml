@@ -28,9 +28,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      # 05/12/2026 (anh Hải cho dùng chung): token Pancake lấy từ Supabase Vault của app MKT (anh gửi định kỳ bên đó);
+      # đọc lỗi thì rơi về secret GitHub PANCAKE_SESSION_TOKEN (dự phòng).
+      - name: Lấy token Pancake từ Supabase Vault (dùng chung app MKT)
+        env:
+          QC_SUPABASE_KEY: ${{ secrets.QC_SUPABASE_KEY }}
+        run: node tools/lay-token-vault.js
       - name: Kéo tin + tách lượt hỏi–đáp + ghi Supabase (khoá riêng qc_cskh)
         env:
-          PANCAKE_SESSION_TOKEN: ${{ secrets.PANCAKE_SESSION_TOKEN }}
+          PANCAKE_SESSION_TOKEN: ${{ env.PANCAKE_KHOA || secrets.PANCAKE_SESSION_TOKEN }}
           QC_SUPABASE_KEY: ${{ secrets.QC_SUPABASE_KEY }}
           FROM: ${{ github.event.inputs.from }}
           TO: ${{ github.event.inputs.to }}
