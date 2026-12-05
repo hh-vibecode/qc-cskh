@@ -99,6 +99,10 @@ a{color:var(--accent);font-weight:700;text-decoration:none}
 .nav-item{display:flex;align-items:center;gap:8px;padding:9px 12px;margin:2px 8px;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;color:var(--text2);border:1.5px solid transparent}
 .nav-item:hover{background:var(--bg2);color:var(--text)}
 .nav-item.active{background:var(--sale-bg);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 18%,transparent)}
+.cb-item{border-left:4px solid var(--bad);background:var(--bad-bg);border-radius:10px;padding:10px 12px;margin:10px 0}
+.cb-item b{color:var(--bad)}
+.cb-item .cb-ct{white-space:pre-line;font-size:12.5px;margin-top:4px}
+.cb-item .cb-tg{font-size:12px;margin-top:6px;font-weight:700}
 .nav-badge{margin-left:auto;background:var(--bad);color:#fff;font-size:10px;font-weight:800;padding:1px 7px;border-radius:20px}
 .sb-bottom{margin-top:auto;border-top:1.5px solid var(--border);padding:8px 0 10px}
 .sb-tools{display:flex;gap:6px;padding:6px 16px 0}
@@ -146,8 +150,8 @@ input.sel{font-weight:600;cursor:text}
 // (xem supabase-schema-qc.sql). Không đọc thẳng bảng.
 // Phiên bản (anh Hải 19/10/2026: "set version ngày giờ update như 2 app khác") — tools/dong-dau.js tự điền trước mỗi commit:
 // APP_SO = 1.<số lần index.html đã commit + 1> · APP_VERSION = giờ VN lúc đóng dấu. KHÔNG sửa tay.
-const APP_SO='1.84';
-const APP_VERSION='30/11/2026 14:12';
+const APP_SO='1.85';
+const APP_VERSION='05/12/2026 17:12';
 const SB_URL='https://bcrpxfvvjsjpvbksqzls.supabase.co';
 const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjcnB4ZnZ2anNqcHZia3NxemxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyNzE0OTgsImV4cCI6MjEwMjg0NzQ5OH0.XGEUvHP1YBhxYKD9Xq1yH2gl95-V9VgaY5HfsAnFb2c';
 const LS_MA='qc_ma', LS_TEN='qc_ten';
@@ -186,7 +190,7 @@ function shell(content){
       <div class="sb-bottom">
         <div class="sb-section" style="padding-top:8px">Cài đặt</div>
         ${item('history',open?`<span class="nav-badge">${open}</span>`:'')}
-        ${item('nhatky',nkLoiGan()?'<span class="nav-badge">!</span>':'')}
+        ${item('nhatky',(nkLoiGan()||(S.cb||[]).length)?'<span class="nav-badge">!</span>':'')}
         ${item('logic')}
         <div class="sb-tools"><button class="btn" onclick="changeCode()">Đổi mã</button><button class="btn" onclick="lock()">Khoá</button></div>
         <div class="sb-ver" title="Cập nhật lúc ${APP_VERSION} — bấm để tải lại bản mới nhất" onclick="location.reload()">Phiên bản <b>v${APP_SO}</b> · ${APP_VERSION.slice(0,5)} ${APP_VERSION.slice(11)}</div>
@@ -259,7 +263,7 @@ async function login(){
   const ma=document.getElementById('gMa').value.trim(),ten=document.getElementById('gTen').value.trim();
   if(!ma)return;
   S.ma=ma;document.getElementById('gErr').textContent='Đang kiểm…';
-  try{await load();ls.set(LS_MA,ma);if(ten)ls.set(LS_TEN,ten);render();}
+  try{await load();ls.set(LS_MA,ma);if(ten)ls.set(LS_TEN,ten);render();kiemCanhBao(true);}
   catch(e){S.ma='';document.getElementById('gErr').textContent=e.status===403?'Sai mã truy cập':e.message;}
 }
 function lock(){ls.del(LS_MA);S.ma='';S.rows=[];renderGate();}
@@ -279,7 +283,7 @@ async function ensureRange(){
   catch(e){toast(e.message);}
   document.getElementById('app').style.opacity='';
 }
-async function reload(){try{await load();if(S.view==='nhatky')await taiNhatKy();render();toast('Đã tải lại');}catch(e){toast(e.message);}}
+async function reload(){try{await load();if(S.view==='nhatky')await taiNhatKy();render();toast('Đã tải lại');kiemCanhBao(true);}catch(e){toast(e.message);}}
 
 // ── Lọc ───────────────────────────────────────────────────────────────────
 async function setF(k,v){S[k]=v;S.pg=0;if(k==='from'||k==='to')await ensureRange();render(k==='q');}
@@ -728,6 +732,31 @@ async function taiNhatKy(){try{const t=new Date(),tu=new Date(t);tu.setDate(tu.g
 function nkLoiGan(){const nk=S.nk||[];if((S.kenh||[]).some(k=>k.kich_hoat&&k.trang_thai==='loi'))return true;if(!nk.length)return false;
   if(nk.some(x=>x.trang_thai==='loi'&&Date.now()-new Date(x.bat_dau)<864e5))return true;
   const keo=nk.find(x=>/^keo/.test(x.loai));return !keo||Date.now()-new Date(keo.bat_dau)>90*6e4;}
+// ── Popup cảnh báo lỗi (anh Hải 5/12/2026: "lỗi thì báo popup thẳng lên app") ─────────────────────────────
+// 2–5/12 token Pancake hỏng 4 ngày: job chỉ gửi 1 mail, app chỉ có dấu "!" nhỏ ở menu → anh không biết.
+// qc_canh_bao (máy chủ) trả lỗi ĐANG MỞ: lượt chạy mới nhất lỗi, kéo tin > 90 phút không chạy, chấm cloud > 3 giờ không chạy (8h–24h),
+// kênh đỏ. Gọi lúc mở app / đăng nhập / tải lại (luôn bật popup nếu có lỗi) + 10 phút / lần (chỉ bật khi có lỗi MỚI so với lần đã đóng).
+const gioTu=t=>{if(!t)return'';const h=(Date.now()-new Date(t))/36e5;return h<1?Math.round(h*60)+' phút':h<48?Math.round(h)+' giờ':(h/24).toFixed(1).replace('.',',')+' ngày';};
+async function kiemCanhBao(luonHien){
+  let ds;try{ds=await rpc('qc_canh_bao')||[];}catch(e){return;}
+  const truoc=(S.cb||[]).length;S.cb=ds;
+  if(!!ds.length!==!!truoc&&document.querySelector('.sb-brand'))render();
+  const khoa=ds.map(x=>x.ma).sort().join('|');
+  if(!ds.length){S.cbDong='';return;}
+  if(luonHien||khoa!==S.cbDong)hienCanhBao();
+}
+function hienCanhBao(){
+  const ds=S.cb||[];if(!ds.length||document.getElementById('cbModal'))return;
+  const m=document.createElement('div');m.className='modal';m.id='cbModal';
+  m.innerHTML=`<div role="alertdialog" aria-labelledby="cbTit"><div class="title" id="cbTit" style="color:var(--bad)">Có ${ds.length} lỗi đang mở</div>
+    ${ds.map(x=>`<div class="cb-item"><b>${esc(x.tieu_de)}</b><div class="cb-ct">${esc(x.chi_tiet)}</div>
+      <div class="cb-tg">${x.tu_luc?`Từ ${fmtDT(x.tu_luc)} (${gioTu(x.tu_luc)})`:''}${x.ok_cuoi?` · lượt chạy được cuối: ${fmtDT(x.ok_cuoi)}`:''}</div></div>`).join('')}
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px">
+      <button class="btn" onclick="dongCanhBao();go('nhatky')">Xem Nhật ký chạy ▶</button>
+      <button class="btn" onclick="dongCanhBao()">Đã xem ✕</button></div></div>`;
+  document.body.appendChild(m);
+}
+function dongCanhBao(){S.cbDong=(S.cb||[]).map(x=>x.ma).sort().join('|');const m=document.getElementById('cbModal');if(m)m.remove();}
 // ── Báo cáo › Đánh giá nhân sự (anh Hải 8/10) ─────────────────────────────────────────────────────────────
 // Có MÃ RIÊNG (kiểm ở máy chủ: qc_chan_ns) — giữ trong phiên trình duyệt (sessionStorage), đóng tab là phải nhập lại.
 // Tuần (thứ Hai → CN, cắt theo tháng) đánh giá sáng thứ Hai, tháng tổng kết ngày 1 — lượt chấm cloud viết (routine/cham-cloud-nhan-su.md).
@@ -913,7 +942,7 @@ function nhatKyPage(){
 
 // ── Cài đặt › Logic xử lý dữ liệu (tài liệu cho người xem biết số liệu từ đâu ra) ────────────
 function logicPage(){
-  return`<div class="top"><div class="title">Logic xử lý dữ liệu</div><div class="right"><span class="badge">Cập nhật 30/11/2026</span></div></div>
+  return`<div class="top"><div class="title">Logic xử lý dữ liệu</div><div class="right"><span class="badge">Cập nhật 05/12/2026</span></div></div>
   <div class="card doc" style="padding:6px 20px 18px">
     <h3>1. Kéo dữ liệu</h3>
     <ul>
@@ -923,6 +952,7 @@ function logicPage(){
       <li>Kênh: các page <b>đang gắn</b> trên Pancake (15 page tại 07/10: Facebook tin nhắn + bình luận, TikTok, Zalo cá nhân); kênh Pancake đang tắt không theo dõi. Bỏ nhóm Zalo. Trạng thái từng kênh cập nhật mỗi lượt kéo (xanh đọc được / đỏ không đọc được) ở <b>Nhật ký chạy</b>.</li>
       <li>Giờ trong hội thoại là <b>giờ Việt Nam</b>; job tự kiểm, lệch là dừng và báo lỗi. <b>Thống nhất giờ với app MKT (27/11, anh chốt)</b>: mọi mốc giờ hiểu là giờ VN; cột giờ trên bảng / view dùng chung đều có múi giờ (đã đổi 4 cột của QC: tin xác nhận, mốc chưa khai thác hết, tin cuối + giờ xác nhận trong danh sách tiềm năng app MKT đọc — cùng thời điểm, chỉ thêm múi).</li>
       <li><b>Token Pancake hỏng thì chỉ gửi mail 1 lần</b> (28/11/2026, anh Hải: "cứ báo lỗi kéo… về gmail"): Pancake báo hết phiên đăng nhập → lượt đầu đỏ, GitHub gửi 1 mail; các lượt sau vẫn ghi dòng đỏ ở Nhật ký chạy + đỏ mọi kênh nhưng không gửi mail nữa, cho tới khi thay token mới (giống app MKT). Mốc kéo không tiến trong lúc hỏng; thay token xong phải kéo bù khoảng ngày hỏng.</li>
+       <li><b>Lỗi bật popup trên app</b> (05/12/2026, anh Hải: "lỗi thì báo popup thẳng lên app"): mỗi lần mở app / đăng nhập / tải lại, và 10 phút / lần khi đang mở, app hỏi máy chủ (<code>qc_canh_bao</code>) các lỗi đang mở → có lỗi là bật popup đỏ ghi rõ lỗi gì, từ lúc nào, lượt chạy được cuối. Tính là lỗi: lượt mới nhất của một loại (kéo mỗi giờ, quét lớn, kéo tay, chấm, kiểm tài liệu) bị lỗi; hơn 90 phút không có lượt kéo nào; 8h–24h mà hơn 3 giờ không có lượt chấm; kênh đang dùng bị đỏ (bỏ qua khi kéo tin đang lỗi, vì cùng gốc). Bấm "Đã xem" thì 10 phút sau chỉ bật lại khi có lỗi MỚI; mở lại app là bật lại nếu lỗi còn. Mail GitHub vẫn chỉ 1 lần như trên.</li>
       <li><b>Chuẩn từ tháng 10/2026</b> — dữ liệu trước đó giữ như cũ, không kéo / chấm bù.</li>
       <li><b>Gắn quảng cáo (Ad ID Meta) cho hội thoại</b> (27/11/2026, app MKT nhờ, anh duyệt): mỗi lượt kéo đọc hội thoại nào thì ghi luôn quảng cáo của hội thoại đó, từ 01/11/2026. Nguồn trong Pancake: <b>ad_clicks</b> (lịch sử khách bấm quảng cáo vào hội thoại), <b>activities</b> nguồn ADS (khách mở hội thoại từ quảng cáo), <b>thẻ quảng cáo trong chat</b>. Cùng 1 lần bấm hiện ở nhiều nguồn (cùng Ad ID, cách nhau dưới 5 phút) thì gộp làm 1. Mỗi hội thoại lấy <b>quảng cáo gần nhất</b> và vẫn lưu danh sách tất cả; lượt sau <b>gộp</b> với danh sách đã lưu, không đè mất. Bình luận chỉ có mã bài viết; TikTok, Zalo không có dấu vết quảng cáo. Không có dấu vết vẫn ghi 1 dòng, Ad ID để trống. App MKT đọc view <b>qc_hoi_thoai_ads</b> (cột qua_loc = đã qua bộ lọc QC).</li>
     </ul>
@@ -1037,7 +1067,7 @@ async function changeCode(){
   {const r=quickRange('thismonth');S.from=r.from;S.to=r.to;}
   if(!S.ma){renderGate();return;}
   document.getElementById('app').innerHTML='<div class="muted" style="padding:60px;text-align:center">Đang tải…</div>';
-  try{await load();await taiNhatKy();render();}catch(e){if(e.status===403){ls.del(LS_MA);S.ma='';}renderGate(e.status===403?'Mã đã đổi, nhập lại':e.message);}
+  try{await load();await taiNhatKy();render();kiemCanhBao(true);setInterval(()=>kiemCanhBao(false),10*6e4);}catch(e){if(e.status===403){ls.del(LS_MA);S.ma='';}renderGate(e.status===403?'Mã đã đổi, nhập lại':e.message);}
 })();
 </script>
 </body>
