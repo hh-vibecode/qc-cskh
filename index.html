@@ -150,8 +150,8 @@ input.sel{font-weight:600;cursor:text}
 // (xem supabase-schema-qc.sql). Không đọc thẳng bảng.
 // Phiên bản (anh Hải 19/10/2026: "set version ngày giờ update như 2 app khác") — tools/dong-dau.js tự điền trước mỗi commit:
 // APP_SO = 1.<số lần index.html đã commit + 1> · APP_VERSION = giờ VN lúc đóng dấu. KHÔNG sửa tay.
-const APP_SO='1.86';
-const APP_VERSION='05/12/2026 17:17';
+const APP_SO='1.87';
+const APP_VERSION='07/12/2026 08:45';
 const SB_URL='https://bcrpxfvvjsjpvbksqzls.supabase.co';
 const SB_ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJjcnB4ZnZ2anNqcHZia3NxemxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcyNzE0OTgsImV4cCI6MjEwMjg0NzQ5OH0.XGEUvHP1YBhxYKD9Xq1yH2gl95-V9VgaY5HfsAnFb2c';
 const LS_MA='qc_ma', LS_TEN='qc_ten';
@@ -942,7 +942,7 @@ function nhatKyPage(){
 
 // ── Cài đặt › Logic xử lý dữ liệu (tài liệu cho người xem biết số liệu từ đâu ra) ────────────
 function logicPage(){
-  return`<div class="top"><div class="title">Logic xử lý dữ liệu</div><div class="right"><span class="badge">Cập nhật 05/12/2026</span></div></div>
+  return`<div class="top"><div class="title">Logic xử lý dữ liệu</div><div class="right"><span class="badge">Cập nhật 07/12/2026</span></div></div>
   <div class="card doc" style="padding:6px 20px 18px">
     <h3>1. Kéo dữ liệu</h3>
     <ul>
@@ -953,6 +953,7 @@ function logicPage(){
       <li>Giờ trong hội thoại là <b>giờ Việt Nam</b>; job tự kiểm, lệch là dừng và báo lỗi. <b>Thống nhất giờ với app MKT (27/11, anh chốt)</b>: mọi mốc giờ hiểu là giờ VN; cột giờ trên bảng / view dùng chung đều có múi giờ (đã đổi 4 cột của QC: tin xác nhận, mốc chưa khai thác hết, tin cuối + giờ xác nhận trong danh sách tiềm năng app MKT đọc — cùng thời điểm, chỉ thêm múi).</li>
       <li><b>Token Pancake hỏng thì chỉ gửi mail 1 lần</b> (28/11/2026, anh Hải: "cứ báo lỗi kéo… về gmail"): Pancake báo hết phiên đăng nhập → lượt đầu đỏ, GitHub gửi 1 mail; các lượt sau vẫn ghi dòng đỏ ở Nhật ký chạy + đỏ mọi kênh nhưng không gửi mail nữa, cho tới khi thay token mới (giống app MKT). Mốc kéo không tiến trong lúc hỏng; thay token xong phải kéo bù khoảng ngày hỏng.</li>
        <li><b>Token Pancake lấy từ Supabase Vault của app MKT</b> (05/12/2026, anh Hải: "lấy token bên supabase của mkt, t gửi định kỳ, t cho phép m xài cùng"): mỗi lượt kéo, bước đầu đọc token ở vault <code>pancake_session_token</code> (hàm <code>mkt_khoa_pancake</code>, chỉ đọc, bằng khoá riêng qc_cskh); đọc lỗi thì dùng secret GitHub cũ. Anh gửi token mới cho bên MKT là QC tự chạy lại, không phải đặt secret riêng cho QC.</li>
+       <li><b>Token chết → tự kéo bù khi vault có token mới</b> (07/12/2026, anh Hải: "set luồng auto kéo token trên supabase về khi thấy token chết"): lịch Supabase <code>qc-canh-token</code> phút 15 / 35 / 45 / 55 mỗi giờ kiểm — đang có dấu token hỏng mà vault MKT được cập nhật sau lúc hỏng → tự chạy lượt kéo từ ngày của lượt kéo được cuối tới hôm nay (lấy token mới, soát miss, dời mốc). Mỗi bản token chỉ kích 1 lần; token mới cũng chết thì chờ bản sau. Chỉ đọc giờ cập nhật của vault, không đọc giá trị token.</li>
        <li><b>Lỗi bật popup trên app</b> (05/12/2026, anh Hải: "lỗi thì báo popup thẳng lên app"): mỗi lần mở app / đăng nhập / tải lại, và 10 phút / lần khi đang mở, app hỏi máy chủ (<code>qc_canh_bao</code>) các lỗi đang mở → có lỗi là bật popup đỏ ghi rõ lỗi gì, từ lúc nào, lượt chạy được cuối. Tính là lỗi: lượt mới nhất của một loại (kéo mỗi giờ, quét lớn, kéo tay, chấm, kiểm tài liệu) bị lỗi; hơn 90 phút không có lượt kéo nào; 8h–24h mà hơn 3 giờ không có lượt chấm; kênh đang dùng bị đỏ (bỏ qua khi kéo tin đang lỗi, vì cùng gốc). Bấm "Đã xem" thì 10 phút sau chỉ bật lại khi có lỗi MỚI; mở lại app là bật lại nếu lỗi còn. Mail GitHub vẫn chỉ 1 lần như trên.</li>
       <li><b>Chuẩn từ tháng 10/2026</b> — dữ liệu trước đó giữ như cũ, không kéo / chấm bù.</li>
       <li><b>Gắn quảng cáo (Ad ID Meta) cho hội thoại</b> (27/11/2026, app MKT nhờ, anh duyệt): mỗi lượt kéo đọc hội thoại nào thì ghi luôn quảng cáo của hội thoại đó, từ 01/11/2026. Nguồn trong Pancake: <b>ad_clicks</b> (lịch sử khách bấm quảng cáo vào hội thoại), <b>activities</b> nguồn ADS (khách mở hội thoại từ quảng cáo), <b>thẻ quảng cáo trong chat</b>. Cùng 1 lần bấm hiện ở nhiều nguồn (cùng Ad ID, cách nhau dưới 5 phút) thì gộp làm 1. Mỗi hội thoại lấy <b>quảng cáo gần nhất</b> và vẫn lưu danh sách tất cả; lượt sau <b>gộp</b> với danh sách đã lưu, không đè mất. Bình luận chỉ có mã bài viết; TikTok, Zalo không có dấu vết quảng cáo. Không có dấu vết vẫn ghi 1 dòng, Ad ID để trống. App MKT đọc view <b>qc_hoi_thoai_ads</b> (cột qua_loc = đã qua bộ lọc QC).</li>

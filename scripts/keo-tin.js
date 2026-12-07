@@ -262,6 +262,7 @@ async function kenhDoTatCa(ly_do) {   // không lấy được danh sách page �
   // → ghi dấu qc_cau_hinh 'pancake_token_hong' + lượt ĐỎ (1 mail). Lượt sau thấy dấu → vẫn ghi Lỗi ở Nhật ký chạy nhưng thoát XANH
   // (không mail), không thử lại 3×20 giây. Token chạy lại → xoá dấu. Lỗi mạng / page rỗng không kèm lỗi phiên KHÔNG tính là hỏng token.
   const KHOA_TOKEN_HONG = 'pancake_token_hong';
+  let hoiPhuc = false;   // 07/12: lượt này thấy token chạy lại sau khi hỏng
   const laTokenHong = j => !!j && j.success === false && (j.error_code === 103 || /session expired|access[_ ]?token|token.*(expired|invalid)|invalid.*token/i.test(String(j.message || '')));
   const dauHong = DRY ? null : (await rest('GET', `qc_cau_hinh?select=gia_tri&khoa=eq.${KHOA_TOKEN_HONG}`).catch(() => null))?.[0]?.gia_tri || null;
   // 26/11: lượt 10h25 Pancake trả danh sách page RỖNG 1 lần (token vẫn tốt, 11h25 chạy bình thường) → báo nhầm "token hết hạn"
@@ -288,7 +289,7 @@ async function kenhDoTatCa(ly_do) {   // không lấy được danh sách page �
   if (!pages.length && CHI_PAGE.length && (pj?.categorized?.activated || []).length)
     throw new Error(`PAGE_IDS không khớp page nào đang kích hoạt: ${CHI_PAGE.join(',')}`);
   if (!pages.length && laTokenHong(pj)) {
-    const loi = `Token Pancake hỏng (Pancake báo: ${String(pj.message || pj.error_code).slice(0, 80)}) — token lấy từ Supabase Vault của app MKT (pancake_session_token, từ 05/12): anh gửi token mới cho phiên MKT đổi (scripts/doi-khoa-pancake.ps1) là QC tự chạy lại`;
+    const loi = `Token Pancake hỏng (Pancake báo: ${String(pj.message || pj.error_code).slice(0, 80)}) — token lấy từ Supabase Vault của app MKT (pancake_session_token, từ 05/12): anh gửi token mới cho phiên MKT đổi (scripts/doi-khoa-pancake.ps1) là QC tự kéo bù trong ≤ 20 phút (lịch qc-canh-token)`;
     await kenhDoTatCa(loi);
     if (dauHong) {   // đã báo mail 1 lần rồi — ghi Nhật ký chạy đỏ, thoát xanh để GitHub không gửi mail nữa
       console.log(`${loi}. Đã báo lần đầu lúc ${dauHong} — lượt này không báo mail lại.`);
@@ -301,7 +302,8 @@ async function kenhDoTatCa(ly_do) {   // không lấy được danh sách page �
   }
   if (pages.length && dauHong && !CHI_PAGE.length) {
     await rest('DELETE', `qc_cau_hinh?khoa=eq.${KHOA_TOKEN_HONG}`).catch(e => console.log('(không xoá được dấu token hỏng:', e.message + ')'));
-    console.log(`Token Pancake đã chạy lại (hỏng từ ${dauHong}) — xoá dấu. CẦN kéo bù khoảng ngày token hỏng (FROM/TO) vì lượt mốc chỉ quét tối đa 60 trang / page.`);
+    hoiPhuc = true;
+    console.log(`Token Pancake đã chạy lại (hỏng từ ${dauHong}) — xoá dấu.` + (CHE_DO === 'moc' ? ' Lịch qc-canh-token (Supabase) tự kích kéo bù khoảng hỏng khi vault MKT có token mới; nếu token về bằng secret GitHub thì kéo bù tay (lượt mốc chỉ quét tối đa 60 trang / page).' : ''));
   }
   if (!pages.length) {
     await kenhDoTatCa('Pancake không trả danh sách page (đã thử 4 lần) — token PANCAKE_SESSION_TOKEN có thể đã hết hạn hoặc Pancake đang lỗi');
@@ -493,7 +495,9 @@ async function kenhDoTatCa(ly_do) {   // không lấy được danh sách page �
   console.log(`Soát ${misses.length} dòng miss (${soatNgay} ngày gần nhất): gỡ ${go} dòng Sale đã trả lời`, demS);
   NK.s.miss_soat = misses.length; NK.s.miss_go = go;
 
-  if (CHE_DO === 'moc') {   // lưu mốc = lúc lượt này BẮT ĐẦU (tin tới trong lúc chạy sẽ được lượt sau lấy)
+  // 07/12: lượt KHOẢNG NGÀY kéo bù sau khi token chạy lại (do qc_tu_keo_khi_token_moi kích) phủ tới hôm nay → dời mốc luôn,
+  // để lượt mốc kế tiếp không phải quét lại cả khoảng hỏng.
+  if (CHE_DO === 'moc' || (hoiPhuc && !DRY && !CHI_PAGE.length && TO >= vnDay(BAT_DAU))) {   // lưu mốc = lúc lượt này BẮT ĐẦU (tin tới trong lúc chạy sẽ được lượt sau lấy)
     const r = await fetch(`${SB}/rest/v1/qc_cau_hinh`, { method: 'POST', body: JSON.stringify({ khoa: KHOA_MOC, gia_tri: BAT_DAU.toISOString() }),
       headers: { apikey: SBK, Authorization: 'Bearer ' + SBK, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' } });
     console.log('mốc mới:', BAT_DAU.toISOString(), r.ok ? 'ok' : 'LỖI ' + r.status + ' ' + (await r.text()).slice(0, 200));
