@@ -9,6 +9,9 @@
 //   …/Code.exe tools/tiem-nang.js si-lo <file_ra.json> [phan=k/n]
 //        → khách Shidai đang ở view qc_khach_tiem_nang_ngay mà lần đánh giá mới nhất chưa có loai_khach (chạy bù sỉ / lẻ 23/11).
 //          Mỗi dòng: {ngay, id, customer_name, ly_do, thread (6000 ký tự cuối)}. In "lô N".
+//   …/Code.exe tools/tiem-nang.js tt-lo <file_ra.json> [phan=k/n]   (07/12, MKT nhờ: tóm tắt trao đổi → lượt chăm sóc đầu tiên trên app)
+//        → khách đang ở view qc_khach_tiem_nang_ngay mà dòng đánh giá đó chưa có tom_tat: {ngay, id, customer_name, sale_name, ket, ly_do, thread}.
+//   …/Code.exe tools/tiem-nang.js tt-ghi <file_kq.json>   → file [{ngay, id, tom_tat}] (≤ 240 ký tự, không SĐT) → cập nhật đúng dòng đó.
 //   …/Code.exe tools/tiem-nang.js si-ghi <file_kq.json>   → file [{ngay, id, loai_khach: si|le}] → cập nhật đúng dòng đánh giá đó.
 // Lọc trước như RPC: đã qua bộ lọc QC, khách có nhắn trong ngày, có tin Sale chứa con số giá, chưa đánh giá ngày đó; bình luận có tin nhắn riêng cùng khách thì bỏ (chống trùng 20/11). Monsieur Claude (20/11/2026)
 const fs = require('fs');
@@ -39,6 +42,27 @@ const lit = s => "'" + String(s).replace(/'/g, "''") + "'";
       order by k.review_id`);
     fs.writeFileSync(ngay, JSON.stringify(rows, null, 1));
     console.log(`lô ${rows.length}`); return;
+  }
+  if (lenh === 'tt-lo') {   // ngay = file ra, file = phan k/n
+    const m = /^(\d+)\/(\d+)$/.exec(file || ''), phan = m ? `and s.id % ${+m[2]} = ${+m[1]}` : '';
+    const rows = await sql(`select k.ngay::text ngay, s.id, s.customer_name, s.sale_name, k.ket, k.ly_do, right(s.full_thread, 6000) thread
+      from qc_khach_tiem_nang_ngay n
+      join sale_response_review s on s.conv_id = n.pancake_conversation_id and s.page_id = n.page_id
+      join qc_khach_tiem_nang k on k.review_id = s.id and k.ngay = n.ngay
+      where k.tom_tat is null ${phan} order by s.id`);
+    fs.writeFileSync(ngay, JSON.stringify(rows, null, 1));
+    console.log(`lô ${rows.length}`); return;
+  }
+  if (lenh === 'tt-ghi') {
+    const kq = JSON.parse(fs.readFileSync(ngay, 'utf8'));
+    const sai = kq.filter(x => !String(x.tom_tat || '').trim() || String(x.tom_tat).trim().length > 240 || /(\d[ .]?){9,}/.test(x.tom_tat)
+      || !Number.isInteger(+x.id) || !/^\d{4}-\d\d-\d\d$/.test(x.ngay || ''));
+    if (sai.length) throw new Error('Dòng sai (trống / > 240 ký tự / có SĐT / thiếu ngày): ' + sai.map(x => x.id).join(','));
+    if (!kq.length) { console.log('ghi 0'); return; }
+    const v = kq.map(x => `(${lit(x.ngay)}::date, ${+x.id}, ${lit(String(x.tom_tat).trim())})`).join(',');
+    const [r] = await sql(`with x(ngay, id, tt) as (values ${v}), u as (update qc_khach_tiem_nang k set tom_tat = x.tt
+      from x where k.ngay = x.ngay and k.review_id = x.id returning 1) select count(*) n from u`);
+    console.log(`ghi ${r.n} / ${kq.length}`); return;
   }
   if (lenh === 'si-ghi') {
     const kq = JSON.parse(fs.readFileSync(ngay, 'utf8'));
@@ -74,12 +98,14 @@ const lit = s => "'" + String(s).replace(/'/g, "''") + "'";
   } else if (lenh === 'ghi') {
     const kq = JSON.parse(fs.readFileSync(file, 'utf8'));
     const sai = kq.filter(x => !['tiem_nang', 'da_chot', 'tu_choi', 'chua_du'].includes(x.ket) || !String(x.ly_do || '').trim() || !Number.isInteger(+x.id)
-      || (x.loai_khach != null && !['si', 'le'].includes(x.loai_khach)));
+      || (x.loai_khach != null && !['si', 'le'].includes(x.loai_khach)) || String(x.tom_tat || '').trim().length > 240);
     if (sai.length) throw new Error('Dòng sai định dạng: ' + sai.map(x => x.id).join(','));
     if (!kq.length) { console.log('ghi 0'); return; }
-    const values = kq.map(x => `(${lit(ngay)}::date, ${+x.id}, ${lit(x.ket)}, ${lit(String(x.ly_do).trim().slice(0, 500))}, now(), ${x.loai_khach ? lit(x.loai_khach) : 'null'})`).join(',\n');
-    await sql(`insert into qc_khach_tiem_nang (ngay, review_id, ket, ly_do, danh_gia_luc, loai_khach) values ${values}
-      on conflict (ngay, review_id) do update set ket = excluded.ket, ly_do = excluded.ly_do, loai_khach = excluded.loai_khach, danh_gia_luc = now()`);
+    const tt = x => String(x.tom_tat || '').trim() ? lit(String(x.tom_tat).trim()) : 'null';   // 07/12: tóm tắt trao đổi (không bắt buộc)
+    const values = kq.map(x => `(${lit(ngay)}::date, ${+x.id}, ${lit(x.ket)}, ${lit(String(x.ly_do).trim().slice(0, 500))}, now(), ${x.loai_khach ? lit(x.loai_khach) : 'null'}, ${tt(x)})`).join(',\n');
+    await sql(`insert into qc_khach_tiem_nang (ngay, review_id, ket, ly_do, danh_gia_luc, loai_khach, tom_tat) values ${values}
+      on conflict (ngay, review_id) do update set ket = excluded.ket, ly_do = excluded.ly_do, loai_khach = excluded.loai_khach,
+        tom_tat = coalesce(excluded.tom_tat, qc_khach_tiem_nang.tom_tat), danh_gia_luc = now()`);
     // 23/11: page không phải Shidai luôn là khách lẻ (Shidai mà thiếu loai_khach thì để trống — chạy si-lo / si-ghi bù)
     await sql(`update qc_khach_tiem_nang k set loai_khach = 'le' from sale_response_review s
       where s.id = k.review_id and k.ngay = ${lit(ngay)}::date and k.loai_khach is null and not qc_page_si(s.page_name)`);
