@@ -2,7 +2,7 @@
 
 - **ANH GỬI YÊU CẦU BẰNG HÌNH ẢNH → LÀM XONG LUÔN GỬI KÈM BẢN UPDATE NGẮN ĐỂ COPY** (anh Hải chốt 23/12/2026, áp cho mọi app, TRỪ Văn phòng ảo):
   cuối báo cáo đặt 1 khối ``` chứa tin nhắn gửi thẳng được cho người đã nhắn yêu cầu trong ảnh. Không đợi anh nhắc.
-  Đánh số đúng theo các ý trong ảnh, mỗi ý 1 dòng: đã làm gì, xem / bấm ở đâu; ý nào chưa làm hoặc làm khác yêu cầu thì ghi rõ. Lời thường, chữ trơn
+  Đánh số đúng theo các ý trong ảnh, mỗi ý 1 dòng: đã làm gì, xem / bấm ở đâu; ý nào chưa làm hoặc làm khác yêu cầu thì ghi rõ. KHÔNG xưng hô anh / chị / em / ạ trong khối. Lời thường, chữ trơn
   (không in đậm, bảng, thuật ngữ code), không đưa chuyện nội bộ (lỗi đã sửa, CSDL, câu hỏi chờ anh quyết). Phần kỹ thuật / rủi ro báo anh riêng, ngoài khối.
 
 > **Việc đầu tiên mỗi phiên: `git pull` rồi đọc `VIEC.md`** — rồi xem Nhật ký chạy có dòng đỏ **"Tài liệu quy trình thay đổi"** không: có thì chạy `tools/kiem-tai-lieu.js --in`, so với luật, cập nhật `.claude/agents/cham-qc.md` + `routine/cham-cloud.md` + trang Logic (anh chốt 12/10: SOP / bảng giá anh sửa thì luật chấm phải theo). **Rồi chép luật từ báo sai tự xử lý** (15/10): `select id, luat_de_xuat from sale_review_report where luat_de_xuat <> '' and not luat_da_ghi` → thêm vào `.claude/agents/cham-qc.md` + `routine/cham-cloud.md` + trang Logic, xong `update … set luat_da_ghi = true` (sổ việc: mục tiêu, việc đang nợ, câu chờ anh chốt, luật dùng chung, nhật ký).
